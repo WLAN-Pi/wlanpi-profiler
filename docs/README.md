@@ -24,7 +24,7 @@ New to profiler? Start here:
 - [Capability logic](../CAPABILITY_LOGIC.md) - How capabilities are detected and reported
 - [Monitoring integration](MONITORING.md) - Status files and external monitoring
 - [Info file schema](../INFO_FILE_SCHEMA.md) - Runtime info file format
-- [State file schema](../STATE_FILE_SCHEMA.md) - Persistent state file format
+- [State file schema](../LAST_SESSION_FILE_SCHEMA.md) - Persistent state file format
 
 ## Developer documentation
 
@@ -38,7 +38,6 @@ New to profiler? Start here:
 
 - [Interface staging](../INTERFACE_STAGING.md) - How interface preparation works
 - [Hostapd build guide](../HOSTAPD_BUILD_AND_PATCHING_GUIDE.md) - Building hostapd from source
-- [OTA testing](../tests/OTA_TESTING.md) - Over-the-air testing procedures
 
 ## Installation and upgrade
 

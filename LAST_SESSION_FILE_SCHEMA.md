@@ -432,6 +432,5 @@ else:
 
 - [README.md](README.md) - General profiler usage and features
 - [INFO_FILE_SCHEMA.md](INFO_FILE_SCHEMA.md) - Runtime info file schema
-- [PERSISTENT_STATE_DESIGN.md](PERSISTENT_STATE_DESIGN.md) - Design document for this feature
 - [profiler/status.py](profiler/status.py) - Implementation
 

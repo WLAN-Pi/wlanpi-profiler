@@ -881,7 +881,7 @@ class TestMLECapabilities:
             f"Expected db_value=-1 (not reported), got {mle_cap.db_value}"
         )
 
-    def test_mle_onePlus11_scenario(self):
+    def test_mle_oneplus11_scenario(self):
         """Test MLE parsing matching OnePlus11 expected output"""
         p = profiler.Profiler()
         p.be_disabled = False

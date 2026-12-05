@@ -77,10 +77,13 @@ extend-exclude = ["*.md"]
 [tool.ruff.lint]
 # E/W/F core style + pyflakes, I imports, B/BLE bugbear+blind-except, C4
 # comprehensions, UP pyupgrade modernization, RUF ruff-specific, PT
-# pytest-style. Docstring (D) rules are intentionally not enabled: this is a
-# CLI tool with no docstring-as-API surface. E501 is owned by `ruff format`.
-select = ["E", "W", "F", "I", "B", "BLE", "C4", "UP", "RUF", "PT"]
-ignore = ["E501", "BLE001"]
+# pytest-style, N pep8-naming. Docstring (D) rules are intentionally not
+# enabled: this is a CLI tool with no docstring-as-API surface. E501 is owned
+# by `ruff format`. N806 is off because function-local constants are written
+# in CAPS on purpose; N818 is off because test-only control-flow exceptions
+# are not errors.
+select = ["E", "W", "F", "I", "B", "BLE", "C4", "UP", "RUF", "PT", "N"]
+ignore = ["E501", "BLE001", "N806", "N818"]
 
 [tool.ruff.lint.per-file-ignores]
 # Mid-file imports break import cycles in these modules.

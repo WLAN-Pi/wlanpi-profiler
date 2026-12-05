@@ -47,7 +47,7 @@ _session_start_time: str = ""
 _read_only_mode: bool = False
 
 
-def removeVif() -> None:
+def removeVif() -> None:  # noqa: N802
     """Remove the vif we created and restore the primary interface"""
     if (
         __IFACE
@@ -136,7 +136,7 @@ def _shutdown(
     sys.exit(exit_code)
 
 
-def receiveSignal(signum: int, _frame: Any) -> None:
+def receiveSignal(signum: int, _frame: Any) -> None:  # noqa: N802
     """Handle noisy keyboardinterrupt"""
     for name, pid in __PIDS:
         if name == "main" and os.getpid() == pid:
@@ -151,7 +151,7 @@ def receiveSignal(signum: int, _frame: Any) -> None:
             _shutdown(0 if signum in (2, 15) else 1, "success")
 
 
-def receiveWatchdogSignal(_signum: int, _frame: Any) -> None:
+def receiveWatchdogSignal(_signum: int, _frame: Any) -> None:  # noqa: N802
     """Handle SIGUSR1 from hostapd watchdog indicating hostapd failure.
 
     This is only triggered by the watchdog thread when hostapd dies unexpectedly

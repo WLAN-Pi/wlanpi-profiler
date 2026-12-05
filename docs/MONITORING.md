@@ -168,7 +168,7 @@ Three files are written during profiler operation:
 - Usage statistics
 - Audit logging
 
-[Complete field reference →](../STATE_FILE_SCHEMA.md)
+[Complete field reference →](../LAST_SESSION_FILE_SCHEMA.md)
 
 ## File behavior details
 
@@ -281,6 +281,6 @@ The state file is only written on exit. If profiler crashes, it may not be writt
 ## See also
 
 - [Info file schema](../INFO_FILE_SCHEMA.md) - Complete field reference
-- [State file schema](../STATE_FILE_SCHEMA.md) - Complete field reference
+- [State file schema](../LAST_SESSION_FILE_SCHEMA.md) - Complete field reference
 - [Quick start guide](user/QUICKSTART.md)
 - [Configuration guide](user/CONFIGURATION.md)

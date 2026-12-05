@@ -185,7 +185,7 @@ Release 2.0.0
 - Contains last-run session information (survives reboot)
 - Useful for post-mortem analysis and monitoring
 - World-readable for Web UI integration (runs as `wlanpi` user)
-- See [STATE_FILE_SCHEMA.md](STATE_FILE_SCHEMA.md) for details
+- See [LAST_SESSION_FILE_SCHEMA.md](LAST_SESSION_FILE_SCHEMA.md) for details
 
 **AP mode default:**
 

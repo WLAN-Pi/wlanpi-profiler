@@ -86,7 +86,7 @@ When running from the terminal, a text report prints to the screen immediately u
 
 - [Configuration options](CONFIGURATION.md)
 - [Command line usage](CLI_USAGE.md)
-- [Understanding the output](../CAPABILITY_LOGIC.md)
+- [Understanding the output](../../CAPABILITY_LOGIC.md)
 - [Monitoring integration](../MONITORING.md)
 
 ## Troubleshooting
@@ -95,5 +95,5 @@ If you encounter issues:
 
 1. Check the [FAQ](FAQ.md)
 2. Run with debug logging: `sudo profiler --debug`
-3. Verify your adapter is supported (see [README](../README.md))
-4. Check the [known issues](../KNOWN_ISSUES.md)
+3. Verify your adapter is supported (see [README](../../README.md))
+4. Check the [known issues](../../KNOWN_ISSUES.md)

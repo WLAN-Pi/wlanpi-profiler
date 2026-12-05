@@ -48,7 +48,7 @@ sudo apt update
 sudo apt install wlanpi-profiler
 ```
 
-For pipx installations, see [upgrading with pipx](../UPGRADING_WITH_PIPX.md).
+For pipx installations, see [upgrading with pipx](../../UPGRADING_WITH_PIPX.md).
 
 ### Where are results saved?
 
@@ -260,12 +260,12 @@ This _should_ work on any platform without special hardware and doesn't require 
 
 ### Where can I find more technical details?
 
-- [Capability logic](../CAPABILITY_LOGIC.md) - How capabilities are detected
-- [Interface staging](../INTERFACE_STAGING.md) - How interfaces are prepared
+- [Capability logic](../../CAPABILITY_LOGIC.md) - How capabilities are detected
+- [Interface staging](../../INTERFACE_STAGING.md) - How interfaces are prepared
 - [Monitoring integration](../MONITORING.md) - Status files and external integration
 
 ## Getting more help
 
-- Check the [known issues](../KNOWN_ISSUES.md)
+- Check the [known issues](../../KNOWN_ISSUES.md)
 - Review [troubleshooting in the quick start](QUICKSTART.md#troubleshooting)
 - Create a GitHub issue for bugs

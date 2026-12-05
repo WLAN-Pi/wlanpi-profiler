@@ -190,10 +190,10 @@ class Interface:
         self.log_debug()
 
     @staticmethod
-    def get_attr_max_len(searchList: list[Any], attr: str) -> int:
+    def get_attr_max_len(search_list: list[Any], attr: str) -> int:
         """Find all matching attributes in a list and return max length"""
         _list = []
-        for _obj in searchList:
+        for _obj in search_list:
             if isinstance(getattr(_obj, attr), str):
                 _list.append(getattr(_obj, attr))
             else:
