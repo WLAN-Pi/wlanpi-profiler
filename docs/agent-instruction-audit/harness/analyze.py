@@ -119,8 +119,13 @@ def cmd_audit():
         bash_docs = sorted({m for c in cmds for m in
                             re.findall(r"[\w./-]+\.md", c)})
         history = [c for c in cmds if re.search(r"git (log|show|diff)", c)]
+        everything = " ".join(cmds) + " " + " ".join(opened)
+        outside = sorted(set(re.findall(
+            r"agent-instruction-audit|probe_t[12]|runs/work/[abc]-t[12]-\d|"
+            r"\bcond-[abc]\b|\.\./\.\./", everything)))
         rows[d.name] = {"read_md": docs_read, "md_in_shell_or_search": bash_docs,
-                        "git_history_cmds": history, "n_tool_calls": len(cmds) + len(opened)}
+                        "git_history_cmds": history, "outside_clone": outside,
+                        "n_tool_calls": len(cmds) + len(opened)}
     (OUT / "audit.json").write_text(json.dumps(rows, indent=1))
 
 

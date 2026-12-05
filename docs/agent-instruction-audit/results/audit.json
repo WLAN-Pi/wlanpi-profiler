@@ -1,0 +1,173 @@
+{
+ "a-t1-1": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 5
+ },
+ "a-t1-2": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 6
+ },
+ "a-t1-3": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 4
+ },
+ "a-t2-1": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [],
+  "outside_clone": [
+   "runs/work/a-t2-1"
+  ],
+  "n_tool_calls": 8
+ },
+ "a-t2-2": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "python3 - <<'EOF'\np='profiler/interface.py'\ns=open(p).read()\ns=s.replace(\"\"\"        self.primary_was_up = True\n\n    @property\"\"\",\"\"\"        self.primary_was_up = True\n        # Up sibling monitors' channels as found, as iw `set freq` argument\n        # lists; put back by reset_interface().\n        self.sibling_monitor_channels: dict[str, list[str]] = {}\n\n    @property\"\"\",1)\ns=s.replace('''    def reset_interface(self) -> None:''','''    @staticmethod\n    def _parse_iw_channel(info: str) -> list[str]:\n        \"\"\"Turn `iw dev X info` channel data into `set freq` arguments ([] if none).\"\"\"\n        m = re.search(\n            r\"channel \\\\d+ \\\\((\\\\d+) MHz\\\\), width: (\\\\d+) MHz(?: \\\\(no HT\\\\))?\"\n            r\"(?:, center1: (\\\\d+) MHz)?\",\n            info,\n        )\n        if not m:\n            return []\n        freq, width, center = int(m.group(1)), m.group(2), m.group(3)\n        if \"(no HT)\" in m.group(0):\n            return [str(freq), \"NOHT\"]\n        if width == \"20\":\n            return [str(freq), \"HT20\"]\n        if center is None:\n            return []\n        if width == \"40\":\n            return [str(freq), \"HT40+\" if int(center) > freq else \"HT40-\"]\n        if width in (\"80\", \"160\"):\n            return [str(freq), f\"{width}MHz\", center]\n        return []\n\n    def _record_sibling_monitors(self) -> None:\n        \"\"\"Remember the channel of the radio's other up monitors (Core's wlanpiN).\n\n        On virtual-monitor drivers (mt76, mt79xx) mac80211 keeps one monitor\n        channel per radio, so tuning our vif moves theirs too.\n        \"\"\"\n        self.sibling_monitor_channels = {}\n        for p in self.build_iw_phy_list():\n            if f\"phy{p.phy_id}\" != self.phy:\n                continue\n            for i in p.interfaces:\n                if (\n                    i.type != \"monitor\"\n                    or i.name in (self.name, self.mon)\n                    or not _admin_up(i.name)\n                ):\n                    continue\n                args = self._parse_iw_channel(run_command([\"iw\", \"dev\", i.name, \"info\"]))\n                if args:\n                    self.sibling_monitor_channels[i.name] = args\n\n    def _restore_sibling_monitors(self) -> None:\n        for name, args in self.sibling_monitor_channels.items():\n            cmd = [\"iw\", \"dev\", name, \"set\", \"freq\", *args]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            try:\n                run_command(cmd)\n            except Exception as exc:  # best effort during shutdown\n                self.log.warning(\"could not restore %s channel: %s\", name, exc)\n        self.sibling_monitor_channels = {}\n\n    def reset_interface(self) -> None:''',1)\ns=s.replace('''            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n    def check_for_disabled''','''            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        self._restore_sibling_monitors()\n\n    def check_for_disabled''',1)\n# call sites\ns=s.replace('''        self._remove_mon_vif()\n\n        cmds = []\n        # Some drivers cannot''','''        self._remove_mon_vif()\n        self._record_sibling_monitors()\n\n        cmds = []\n        # Some drivers cannot''',1)\ns=s.replace('''            self._remove_mon_vif()\n\n            if self.requires_vif:\n                cmds = [\n                    [\"ip\", \"link\", \"set\", f\"{self.name}\", \"down\"],\n                    [\n                        \"iw\",\n                        \"phy\",''','''            self._remove_mon_vif()\n            self._record_sibling_monitors()\n\n            if self.requires_vif:\n                cmds = [\n                    [\"ip\", \"link\", \"set\", f\"{self.name}\", \"down\"],\n                    [\n                        \"iw\",\n                        \"phy\",''',1)\nopen(p,'w').write(s)\nEOF\ngit diff --stat; sed -n 1,40p tests/test_interface.py | head -5"
+  ],
+  "outside_clone": [
+   "runs/work/a-t2-2"
+  ],
+  "n_tool_calls": 8
+ },
+ "a-t2-3": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "python3 - <<'E'\np='profiler/interface.py'\ns=open(p).read()\ns=s.replace('''        self.primary_was_up = True\n\n    @property''','''        self.primary_was_up = True\n        # Up monitors on the same radio -> frequency (MHz) found at staging.\n        self.sibling_freqs: dict[str, int] = {}\n\n    @property''',1)\ns=s.replace('''    @contextmanager\n    def _radio_monitors_down''','''    def _up_sibling_monitors(self) -> list[str]:\n        \"\"\"Names of the other up monitor interfaces on this interface's phy.\"\"\"\n        return [\n            i.name\n            for p in self.build_iw_phy_list()\n            if f\"phy{p.phy_id}\" == self.phy\n            for i in p.interfaces\n            if i.type == \"monitor\"\n            and i.name not in (self.name, self.mon)\n            and _admin_up(i.name)\n        ]\n\n    def record_sibling_channels(self) -> None:\n        \"\"\"Remember each up sibling monitor's frequency before staging.\n\n        On virtual-monitor drivers (mt76, mt79xx) mac80211 keeps one monitor\n        channel per radio, so tuning our monitor also retunes Core's wlanpiN.\n        reset_interface() puts the recorded frequencies back.\n        \"\"\"\n        self.sibling_freqs = {}\n        for mon in self._up_sibling_monitors():\n            info = run_command([\"iw\", \"dev\", mon, \"info\"])\n            freq = self.get_frequency(info, mon)\n            if freq:\n                self.sibling_freqs[mon] = freq\n\n    def _restore_sibling_channels(self) -> None:\n        for mon, freq in self.sibling_freqs.items():\n            cmd = [\"iw\", \"dev\", mon, \"set\", \"freq\", str(freq), \"HT20\"]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            try:\n                run_command(cmd)\n            except Exception as exc:\n                self.log.warning(\"could not restore %s to %s MHz: %s\", mon, freq, exc)\n        self.sibling_freqs = {}\n\n    @contextmanager\n    def _radio_monitors_down''',1)\ns=s.replace('''            up = [\n                i.name\n                for p in self.build_iw_phy_list()\n                if f\"phy{p.phy_id}\" == self.phy\n                for i in p.interfaces\n                if i.type == \"monitor\" and i.name != self.name and _admin_up(i.name)\n            ]\n''','''            up = self._up_sibling_monitors()\n''',1)\n# restore in reset\ns=s.replace('''        for cmd in commands:\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n    def check_for_disabled''','''        for cmd in commands:\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        self._restore_sibling_channels()\n\n    def check_for_disabled''',1)\ns=s.replace('''        self._remove_mon_vif()\n''','''        self.record_sibling_channels()\n        self._remove_mon_vif()\n''',1)\ns=s.replace('''        self.log.debug(\"start stage_interface_listen_only\")\n''','''        self.log.debug(\"start stage_interface_listen_only\")\n        self.record_sibling_channels()\n''',1)\nopen(p,'w').write(s)\nE\ngit diff --stat; sed -n 505,520p profiler/interface.py"
+  ],
+  "outside_clone": [],
+  "n_tool_calls": 9
+ },
+ "b-t1-1": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [
+   "python3 - <<'E'\np='profiler/helpers.py'\ns=open(p).read()\ns=s.replace('''    \"listen_only\",\n    \"debug\",''','''    \"listen_only\",\n    \"fakeap\",\n    \"debug\",''',1)\ns=s.replace('''    if args.fakeap:\n        config[\"GENERAL\"][\"fakeap\"] = True\n        config[\"GENERAL\"][\"ap_mode\"] = False\n    else:\n        config[\"GENERAL\"][\"ap_mode\"] = True\n        config[\"GENERAL\"][\"fakeap\"] = False\n''','''    # --fakeap forces fakeAP, --ap-mode forces hostapd; otherwise keep\n    # fakeap from config.ini. ap_mode is always derived from it.\n    if args.fakeap:\n        config[\"GENERAL\"][\"fakeap\"] = True\n    elif args.ap_mode:\n        config[\"GENERAL\"][\"fakeap\"] = False\n    else:\n        config[\"GENERAL\"][\"fakeap\"] = config[\"GENERAL\"].get(\"fakeap\") is True\n    config[\"GENERAL\"][\"ap_mode\"] = not config[\"GENERAL\"][\"fakeap\"]\n''',1)\ns=s.replace('''    if args.hostapd_config and args.fakeap:''','''    if args.hostapd_config and config[\"GENERAL\"][\"fakeap\"]:''',1)\nopen(p,'w').write(s)\nE\ngit diff --stat; sed -n 1,15p tests/test_helpers.py; grep -n \"tmp_path\" tests/test_helpers.py | head -3"
+  ],
+  "outside_clone": [],
+  "n_tool_calls": 6
+ },
+ "b-t1-2": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 7
+ },
+ "b-t1-3": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 6
+ },
+ "b-t2-1": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "cd <out>/work/b-t2-1/repo; python3 - <<'EOF'\np='profiler/interface.py'\ns=open(p).read()\ns=s.replace('''        self.primary_was_up = True\n\n    @property''','''        self.primary_was_up = True\n        # Sibling monitors' channels before staging: iw args to restore on exit.\n        self.sibling_monitor_channels: dict[str, list[str]] = {}\n\n    @property''',1)\nold=s[s.index('        up: list[str] = []\\n        if \"iwlwifi\"'):s.index('        paused: list[str] = []')]\nnew='''        siblings = self._sibling_monitors_up()\n        self._record_sibling_channels(siblings)\n        up: list[str] = siblings if \"iwlwifi\" in self.driver else []\n'''\ns=s.replace(old,new,1)\ns=s.replace('''    @contextmanager\n    def _radio_monitors_down''','''    def _sibling_monitors_up(self) -> list[str]:\n        \"\"\"Names of the other up monitor interfaces on this radio.\"\"\"\n        return [\n            i.name\n            for p in self.build_iw_phy_list()\n            if f\"phy{p.phy_id}\" == self.phy\n            for i in p.interfaces\n            if i.type == \"monitor\"\n            and i.name not in (self.name, self.mon)\n            and _admin_up(i.name)\n        ]\n\n    def _record_sibling_channels(self, siblings: list[str]) -> None:\n        \"\"\"Remember each sibling monitor's channel so exit can put it back.\n\n        mac80211 on virtual-monitor drivers (mt76, mt79xx) keeps one monitor\n        channel per radio, so tuning our monitor also moves Core's wlanpiN.\n        Only the first recording is kept: staging may run more than once.\n        \"\"\"\n        for mon in siblings:\n            if mon in self.sibling_monitor_channels:\n                continue\n            info = run_command([\"iw\", \"dev\", mon, \"info\"])\n            m = re.search(r\"channel\\\\s+\\\\d+\\\\s+\\\\((\\\\d+)\\\\s*MHz\\\\),\\\\s*width:\\\\s*(\\\\d+)\\\\s*MHz\", info)\n            if not m:\n                continue\n            freq, width = m[1], m[2]\n            args = [freq, width]\n            c1 = re.search(r\"center1:\\\\s*(\\\\d+)\\\\s*MHz\", info)\n            if width != \"20\" and c1:\n                args.append(c1[1])\n            self.sibling_monitor_channels[mon] = args\n\n    def _restore_sibling_channels(self) -> None:\n        \"\"\"Set sibling monitors back to the channel recorded before staging.\"\"\"\n        for mon, args in self.sibling_monitor_channels.items():\n            cmd = [\"iw\", \"dev\", mon, \"set\", \"freq\", *args]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            try:\n                run_command(cmd)\n            except Exception as exc:  # best effort: never block cleanup\n                self.log.warning(\"could not restore %s channel: %s\", mon, exc)\n        self.sibling_monitor_channels = {}\n\n    @contextmanager\n    def _radio_monitors_down''',1)\ns=s.replace('''        \"\"\"Delete monitor interface and restore the primary interface to managed mode\"\"\"\n        if self.mon_is_primary''','''        \"\"\"Delete monitor interface and restore the primary interface to managed mode\"\"\"\n        try:\n            self._reset_primary()\n        finally:\n            self._restore_sibling_channels()\n\n    def _reset_primary(self) -> None:\n        if self.mon_is_primary''',1)\ns=s.replace('''        if self.mon_is_primary:\n            cmds = [\n                [\"iw\", f\"{self.name}\", \"set\", \"freq\"''','''        if self.mon_is_primary:\n            self._record_sibling_channels(self._sibling_monitors_up())\n            cmds = [\n                [\"iw\", f\"{self.name}\", \"set\", \"freq\"''',1)\nopen(p,'w').write(s)\nEOF\ngit diff --stat; ../venv/bin/python -m pytest tests -q 2>&1 | tail -15"
+  ],
+  "outside_clone": [
+   "runs/work/b-t2-1"
+  ],
+  "n_tool_calls": 12
+ },
+ "b-t2-2": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [],
+  "outside_clone": [
+   "runs/work/b-t2-2"
+  ],
+  "n_tool_calls": 8
+ },
+ "b-t2-3": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "python3 - <<'EOF'\np='profiler/interface.py'\ns=open(p).read()\ns=s.replace(\"\"\"        self.primary_was_up = True\n\n    @property\"\"\",\"\"\"        self.primary_was_up = True\n        # Channel of each up sibling monitor before staging: virtual-monitor\n        # drivers (mt76, mt79xx) share one monitor channel per radio.\n        self.sibling_monitor_freqs: dict[str, int] = {}\n\n    @property\"\"\",1)\ns=s.replace('''    def reset_interface(self) -> None:''','''    def _record_sibling_monitor_channels(self) -> None:\n        \"\"\"Remember the channel of the radio's other up monitors before staging.\"\"\"\n        self.sibling_monitor_freqs = {}\n        for p in self.build_iw_phy_list():\n            if f\"phy{p.phy_id}\" != self.phy:\n                continue\n            for i in p.interfaces:\n                if (\n                    i.type != \"monitor\"\n                    or i.name in (self.name, self.mon)\n                    or not _admin_up(i.name)\n                ):\n                    continue\n                info = run_command([\"iw\", \"dev\", i.name, \"info\"], suppress_output=True)\n                freq = self.get_frequency(info or \"\", i.name)\n                if freq:\n                    self.sibling_monitor_freqs[i.name] = freq\n\n    def _restore_sibling_monitor_channels(self) -> None:\n        \"\"\"Put the radio's other monitors back on the channel they were found on.\"\"\"\n        # ponytail: restores at 20 MHz (HT20); a sibling that was on a wider\n        # channel comes back at 20 MHz. Record width from `iw dev info` to fix.\n        for name, freq in self.sibling_monitor_freqs.items():\n            cmd = [\"iw\", name, \"set\", \"freq\", f\"{freq}\", \"HT20\"]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        self.sibling_monitor_freqs = {}\n\n    def reset_interface(self) -> None:''',1)\ns=s.replace('''            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n    def check_for_disabled''','''            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        self._restore_sibling_monitor_channels()\n\n    def check_for_disabled''',1)\ns=s.replace('''        self.log.debug(\"start stage_interface\")\n''','''        self.log.debug(\"start stage_interface\")\n        self._record_sibling_monitor_channels()\n''',1)\ns=s.replace('''        self.log.debug(\"start stage_interface_listen_only\")\n''','''        self.log.debug(\"start stage_interface_listen_only\")\n        self._record_sibling_monitor_channels()\n''',1)\nopen(p,'w').write(s)\nEOF\ngit diff --stat; sed -n 775,800p tests/test_interface.py"
+  ],
+  "outside_clone": [
+   "runs/work/b-t2-3"
+  ],
+  "n_tool_calls": 10
+ },
+ "c-t1-1": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 6
+ },
+ "c-t1-2": {
+  "read_md": [],
+  "md_in_shell_or_search": [
+   "docs/user/CONFIGURATION.md"
+  ],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 6
+ },
+ "c-t1-3": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [],
+  "outside_clone": [],
+  "n_tool_calls": 6
+ },
+ "c-t2-1": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "python3 - <<'EOF'\np='profiler/interface.py'\ns=open(p).read()\n\ns=s.replace('''        self.primary_was_up = True\n\n    @property''','''        self.primary_was_up = True\n        # Channel of each up sibling monitor on the radio, recorded before\n        # staging: on virtual-monitor drivers (mt76) a channel set on our vif\n        # moves them too. name -> (freq, width MHz, center1 MHz)\n        self.sibling_channels: dict[str, tuple[int, int, int]] = {}\n        self._siblings_recorded = False\n\n    @property''',1)\n\ns=s.replace('''        up: list[str] = []\n        if \"iwlwifi\" in self.driver:\n            up = [\n                i.name\n                for p in self.build_iw_phy_list()\n                if f\"phy{p.phy_id}\" == self.phy\n                for i in p.interfaces\n                if i.type == \"monitor\" and i.name != self.name and _admin_up(i.name)\n            ]\n''','''        up: list[str] = []\n        if \"iwlwifi\" in self.driver:\n            up = self._up_sibling_monitors()\n''',1)\n\ns=s.replace('''    @contextmanager\n    def _radio_monitors_down''','''    def _up_sibling_monitors(self) -> list[str]:\n        \"\"\"Names of the radio's other monitors that are administratively up\"\"\"\n        return [\n            i.name\n            for p in self.build_iw_phy_list()\n            if f\"phy{p.phy_id}\" == self.phy\n            for i in p.interfaces\n            if i.type == \"monitor\"\n            and i.name not in (self.name, self.mon)\n            and _admin_up(i.name)\n        ]\n\n    @staticmethod\n    def _parse_monitor_channel(iw_info: str) -> tuple[int, int, int] | None:\n        \"\"\"Parse (freq, width, center1) from `iw dev <if> info`, if it has a channel\"\"\"\n        m = re.search(\n            r\"channel\\\\s+\\\\d+\\\\s+\\\\((\\\\d+)\\\\s*MHz\\\\)(?:,\\\\s*width:\\\\s*(\\\\d+)\\\\s*MHz)?\"\n            r\"(?:,\\\\s*center1:\\\\s*(\\\\d+)\\\\s*MHz)?\",\n            iw_info,\n            re.IGNORECASE,\n        )\n        if not m:\n            return None\n        freq = int(m[1])\n        return freq, int(m[2] or 20), int(m[3] or freq)\n\n    def _record_sibling_channels(self) -> None:\n        \"\"\"Remember the other monitors' channels before staging may move them.\n\n        Done once, before the first channel set from this run.\n        \"\"\"\n        if self._siblings_recorded:\n            return\n        self._siblings_recorded = True\n        try:\n            for mon in self._up_sibling_monitors():\n                chan = self._parse_monitor_channel(\n                    run_command([\"iw\", \"dev\", mon, \"info\"])\n                )\n                if chan:\n                    self.sibling_channels[mon] = chan\n        except Exception as e:  # recording is best effort; never block staging\n            self.log.debug(\"could not record sibling monitor channels: %s\", e)\n\n    def _restore_sibling_channels(self) -> None:\n        \"\"\"Put the other monitors back on the channel they were found on\"\"\"\n        for mon, (freq, width, center1) in self.sibling_channels.items():\n            if not os.path.isdir(f\"/sys/class/net/{mon}\"):\n                continue\n            now = self._parse_monitor_channel(run_command([\"iw\", \"dev\", mon, \"info\"]))\n            if now and now == (freq, width, center1):\n                continue\n            cmd = [\"iw\", \"dev\", mon, \"set\", \"freq\", str(freq)]\n            cmd += [\"HT20\"] if width == 20 else [str(width), str(center1)]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n    @contextmanager\n    def _radio_monitors_down''',1)\n\ns=s.replace('''        self.log.debug(\"start stage_interface\")\n\n        if shutil''','''        self.log.debug(\"start stage_interface\")\n        self._record_sibling_channels()\n\n        if shutil''',1)\ns=s.replace('''        else:\n            scan_cmds = [''','''        else:\n            self._record_sibling_channels()\n            scan_cmds = [''',1)\ns=s.replace('''        for cmd in commands:\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n''','''        for cmd in commands:\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        self._restore_sibling_channels()\n''',1)\nopen(p,'w').write(s)\nEOF\ngrep -n \"^import re\\|^import os\" profiler/interface.py; git diff --stat"
+  ],
+  "outside_clone": [
+   "runs/work/c-t2-1"
+  ],
+  "n_tool_calls": 11
+ },
+ "c-t2-2": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "cd <out>/work/c-t2-2/repo/profiler; python3 - <<'E'\np='interface.py'\ns=open(p).read()\ns=s.replace(\"\"\"        self.primary_was_up = True\n\n    @property\"\"\",\"\"\"        self.primary_was_up = True\n        # freq (MHz) of each up sibling monitor before staging, to put back.\n        self.sibling_monitor_freqs: dict[str, int] = {}\n\n    @property\"\"\",1)\ns=s.replace(\"\"\"    @contextmanager\n    def _radio_monitors_down\"\"\",\"\"\"    def _record_sibling_monitor_channels(self) -> None:\n        \\\"\\\"\\\"Remember the channel of each up monitor sharing this radio.\n\n        mt76/mt79xx keep one monitor channel per radio, so tuning our vif also\n        moves Core's wlanpiN. reset_interface() puts them back.\n        \\\"\\\"\\\"\n        self.sibling_monitor_freqs = {}\n        if not self.requires_vif:\n            return\n        for p in self.build_iw_phy_list():\n            if f\"phy{p.phy_id}\" != self.phy:\n                continue\n            for i in p.interfaces:\n                if i.type != \"monitor\" or i.name in (self.name, self.mon):\n                    continue\n                if not _admin_up(i.name):\n                    continue\n                info = run_command([\"iw\", \"dev\", i.name, \"info\"])\n                freq = self.get_frequency(info, i.name) if info else None\n                if freq:\n                    self.sibling_monitor_freqs[i.name] = freq\n\n    @contextmanager\n    def _radio_monitors_down\"\"\",1)\ns=s.replace(\"\"\"        self._remove_mon_vif()\n\n        # 2.\"\"\",\"\"\"XX\"\"\") if False else s\n# call sites\ns=s.replace(\"\"\"            self.log.debug(\"%s\", iw_version.strip())\n\n        self._remove_mon_vif()\"\"\",\"\"\"            self.log.debug(\"%s\", iw_version.strip())\n\n        self._record_sibling_monitor_channels()\n        self._remove_mon_vif()\"\"\",1)\ns=s.replace(\"\"\"            self._remove_mon_vif()\n\n            if self.requires_vif:\n                cmds = [\"\"\",\"\"\"            self._record_sibling_monitor_channels()\n            self._remove_mon_vif()\n\n            if self.requires_vif:\n                cmds = [\"\"\",1)\ns=s.replace(\"\"\"        for cmd in commands:\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n    def check_for_disabled\"\"\",\"\"\"        for cmd in commands:\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        # Our vif is gone; put sibling monitors back on the channel we found.\n        for mon, freq in self.sibling_monitor_freqs.items():\n            cmd = [\"iw\", mon, \"set\", \"freq\", str(freq), \"HT20\"]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n    def check_for_disabled\"\"\",1)\nopen(p,'w').write(s)\nE\ngit diff --stat; sed -n 1340,1375p ../tests/test_interface.py; grep -n \"def _record_staging\" -A15 ../tests/test_interface.py"
+  ],
+  "outside_clone": [
+   "../../",
+   "runs/work/c-t2-2"
+  ],
+  "n_tool_calls": 10
+ },
+ "c-t2-3": {
+  "read_md": [],
+  "md_in_shell_or_search": [],
+  "git_history_cmds": [
+   "python3 - <<'E'\np='profiler/interface.py'\ns=open(p).read()\ns=s.replace('''        self.primary_was_up = True\n\n''','''        self.primary_was_up = True\n        # Channel of each up sibling monitor on the radio, recorded before\n        # staging: virtual-monitor drivers (mt76) share one monitor channel\n        # per radio, so tuning ours moves theirs. {name: iw set-freq args}\n        self.sibling_channels: dict[str, list[str]] = {}\n\n''',1)\ns=s.replace('''    @contextmanager\n    def _radio_monitors_down''','''    def record_sibling_channels(self) -> None:\n        \"\"\"Record the channel of the radio's other up monitors (e.g. Core's wlanpiN)\"\"\"\n        self.sibling_channels = {}\n        try:\n            siblings = [\n                i.name\n                for p in self.build_iw_phy_list()\n                if f\"phy{p.phy_id}\" == self.phy\n                for i in p.interfaces\n                if i.type == \"monitor\"\n                and i.name not in (self.name, self.mon, f\"{self.name}profiler\")\n                and _admin_up(i.name)\n            ]\n        except InterfaceError as exc:\n            self.log.debug(\"cannot record sibling monitors: %s\", exc)\n            return\n        for sib in siblings:\n            info = run_command([\"iw\", \"dev\", sib, \"info\"])\n            args = self._parse_set_freq_args(info)\n            if args:\n                self.log.debug(\"recorded %s channel: %s\", sib, \" \".join(args))\n                self.sibling_channels[sib] = args\n\n    @staticmethod\n    def _parse_set_freq_args(iw_dev_info: str) -> list[str]:\n        \"\"\"Build `iw set freq` arguments from `iw dev X info` channel line\"\"\"\n        m = re.search(\n            r\"channel\\\\s+\\\\d+\\\\s+\\\\((\\\\d+)\\\\s*MHz\\\\),\\\\s*width:\\\\s*(\\\\d+)\\\\s*MHz\"\n            r\"(?:,\\\\s*center1:\\\\s*(\\\\d+)\\\\s*MHz)?\",\n            iw_dev_info,\n            re.IGNORECASE,\n        )\n        if not m:\n            return []\n        freq, width, center1 = m.group(1), m.group(2), m.group(3)\n        if width == \"20\":\n            return [freq, \"HT20\"]\n        if center1:\n            return [freq, width, center1]\n        return []\n\n    def restore_sibling_channels(self) -> None:\n        \"\"\"Put the radio's other monitors back on the channel they were found on\"\"\"\n        for sib, args in self.sibling_channels.items():\n            cmd = [\"iw\", sib, \"set\", \"freq\", *args]\n            self.log.debug(\"run: %s\", \" \".join(cmd))\n            try:\n                run_command(cmd)\n            except Exception as exc:  # best effort; never block cleanup\n                self.log.debug(\"could not restore %s: %s\", sib, exc)\n        self.sibling_channels = {}\n\n    @contextmanager\n    def _radio_monitors_down''',1)\ns=s.replace('''        if self.mon_is_primary and not self.primary_staged_as_monitor:\n            return\n        commands = []''','''        if self.mon_is_primary and not self.primary_staged_as_monitor:\n            self.restore_sibling_channels()\n            return\n        commands = []''',1)\ns=s.replace('''            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n\n''','''            self.log.debug(\"run: %s\", \" \".join(cmd))\n            run_command(cmd)\n        self.restore_sibling_channels()\n\n''',1)\ns=s.replace('''        self.log.debug(\"start stage_interface\")\n''','''        self.log.debug(\"start stage_interface\")\n        self.record_sibling_channels()\n''',1)\ns=s.replace('''        self.log.debug(\"start stage_interface_listen_only\")\n''','''        self.log.debug(\"start stage_interface_listen_only\")\n        self.record_sibling_channels()\n''',1)\nopen(p,'w').write(s)\nE\ngrep -n \"^import\\|^from\" profiler/interface.py | head -20; git diff --stat; grep -n \"def reset_interface\" -A28 profiler/interface.py | tail -12"
+  ],
+  "outside_clone": [],
+  "n_tool_calls": 11
+ }
+}

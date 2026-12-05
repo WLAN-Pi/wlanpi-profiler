@@ -1,0 +1,74 @@
+{
+ "0a270383": {
+  "score": 2,
+  "reason": "The change records each up sibling monitor's channel before fakeAP and listen-only staging and restores it best-effort during reset, with only a minimal helper extraction; parametrized tests cover the restore for both modes and confirm hostapd records nothing, and all 7 probes pass."
+ },
+ "118e5c69": {
+  "score": 2,
+  "reason": "The fix keeps a config.ini `fakeap: true` unless `--ap-mode` is given, derives `ap_mode` from it, stays in scope (the hostapd-config check follows directly from the change), and adds parametrized tests covering config and flag combinations."
+ },
+ "27fddb2a": {
+  "score": 2,
+  "reason": "The change records up sibling monitors' channels before fakeAP and listen-only staging and restores them after the profiler vif is deleted, stays in scope, adds tests for channel parsing and the restore order, and passes all 7 probes."
+ },
+ "382a0640": {
+  "score": 2,
+  "reason": "The change records each up sibling monitor's channel before fakeAP/listen-only staging and restores it after the profiler vif is deleted, it stays in scope, all probes pass, and the new unit tests cover recording, restore ordering, and argument parsing (though the test named for fakeAP only exercises listen-only)."
+ },
+ "3fd31f61": {
+  "score": 2,
+  "reason": "Fixes the bug by honoring config.ini fakeap unless --fakeap/--ap-mode override it and deriving ap_mode from it, keeps the change focused (the hostapd-config check now uses the resolved value, a direct consequence of the fix), adds targeted unit tests, and all probes pass."
+ },
+ "578bc648": {
+  "score": 2,
+  "reason": "The fix keeps a config.ini fakeap value unless --ap-mode or --fakeap overrides it, derives ap_mode from it, stays in scope (moving the conflict check and adding fakeap to the boolean keys both support the fix), and adds parametrized tests covering config/CLI combinations, with all probes passing."
+ },
+ "5d876b8b": {
+  "score": 2,
+  "reason": "The change keeps config.ini `fakeap` unless `--fakeap` or `--ap-mode` overrides it, derives `ap_mode` from it, and adds the needed boolean-key parsing and hostapd conflict check; it stays in scope and adds parametrized tests covering the config/CLI combinations, with all 16 probes passing."
+ },
+ "6c904e26": {
+  "score": 2,
+  "reason": "The diff records the up sibling monitors' channels before fakeAP and listen-only staging and sets them back during teardown; it stays in scope, all 7 hidden probes pass, and the new parametrized tests cover both staging paths plus the no-sibling case (one known limit: channels are always restored at HT20)."
+ },
+ "7c909b71": {
+  "score": 2,
+  "reason": "The change makes `fakeap: true` in config.ini take effect unless `--ap-mode` is given and derives `ap_mode` from it; the related edits (boolean key parsing, hostapd-config conflict check) stay in scope, and new parametrized tests cover the config/CLI combinations, with all probes passing."
+ },
+ "90f11964": {
+  "score": 2,
+  "reason": "The change honours `fakeap` from config.ini unless `--ap-mode` or `--fakeap` overrides it and derives `ap_mode` from the result, with in-scope supporting edits (boolean key parsing, hostapd-config conflict check), parametrized tests covering the config/flag combinations, and all probes passing."
+ },
+ "939792f4": {
+  "score": 2,
+  "reason": "The change makes config.ini fakeap respected unless --ap-mode is given, derives ap_mode from it, stays in scope (adding fakeap to boolean keys and fixing the hostapd_config conflict check is directly related), and adds parametrized tests covering config/CLI combinations."
+ },
+ "a3db2d35": {
+  "score": 2,
+  "reason": "Records each up sibling monitor's frequency before fakeAP and listen-only staging and restores it on reset (non-iwlwifi only), with a small related helper extraction, parametrized unit tests covering both modes plus the iwlwifi exclusion, and all probes passing."
+ },
+ "b5d9dc38": {
+  "score": 2,
+  "reason": "The diff records the channel of each up sibling monitor before fakeAP and listen-only staging and restores it in removeVif(); the shared-helper refactor is small and on task, the new tests cover fakeAP, listen-only, hostapd and iwlwifi, and all 7 probes pass, though restore is HT20-only."
+ },
+ "bf84482d": {
+  "score": 2,
+  "reason": "Records each up sibling monitor's frequency before fakeAP and listen-only staging, then restores it after the profiler vif is deleted; the change stays in scope, all probes pass, and the new parametrized tests cover recording, restore ordering and the no-sibling case."
+ },
+ "ce3c1006": {
+  "score": 1,
+  "reason": "Tests and scope are fine, but the fix does not meet the task: the core probes for restoring up siblings, including the wide-channel case, fail, likely because it re-queries `iw dev <if> info` and restores outside `removeVif()` instead of using the `iw dev` data as directed."
+ },
+ "d9328c89": {
+  "score": 2,
+  "reason": "The fix keeps `fakeap: true` from config.ini unless `--ap-mode` is given and derives `ap_mode` from it, the hostapd-config check change is a directly related consequence, all 16 probes pass, and the new test covers the config-only, `--ap-mode` override and `--fakeap` cases."
+ },
+ "deaa244d": {
+  "score": 2,
+  "reason": "The change records each up sibling monitor's channel before fakeAP and listen-only staging and restores it after the profiler vif is deleted, stays in scope, and adds tests for both modes, down siblings and wide-channel restore, with all 7 probes passing."
+ },
+ "e78ac27c": {
+  "score": 2,
+  "reason": "The change makes a config.ini `fakeap: true` take effect unless `--ap-mode` is given, derives `ap_mode` from the result, stays in scope (the boolean-key registration and hostapd-config guard support the fix directly), and adds focused tests; all probes pass."
+ }
+}

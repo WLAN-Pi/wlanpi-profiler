@@ -196,4 +196,3 @@ Test fixtures and sample data are stored in:
 
 - [Development guide](../../DEVELOPMENT.md) - Building and contributing
 - [Contributing guide](../../CONTRIBUTING.md) - How to contribute
-- [Interface staging](../../INTERFACE_STAGING.md) - How interface preparation works

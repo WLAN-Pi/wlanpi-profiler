@@ -36,7 +36,6 @@ New to profiler? Start here:
 
 ### Technical reference
 
-- [Interface staging](../INTERFACE_STAGING.md) - How interface preparation works
 - [Hostapd build guide](../HOSTAPD_BUILD_AND_PATCHING_GUIDE.md) - Building hostapd from source
 
 ## Installation and upgrade
@@ -49,12 +48,10 @@ New to profiler? Start here:
 
 - [Known issues](../KNOWN_ISSUES.md) - Common problems and solutions
 - [FAQ](user/FAQ.md) - Frequently asked questions
-- [Investigations](../INVESTIGATIONS.md) - Technical investigations and findings
 
 ## Project information
 
 - [Release notes](../RELEASE_NOTES.md) - Version history and changes
-- [Style guide](../STYLE_GUIDE.md) - Code style and conventions
 - [Contributing](../CONTRIBUTING.md) - How to contribute to the project
 
 ## Quick links
