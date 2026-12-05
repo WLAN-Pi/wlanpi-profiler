@@ -4,7 +4,7 @@
 set -uo pipefail
 venv=$1 dir=$2 task=$3
 here=$(cd "$(dirname "$0")" && pwd)
-cd "$dir/repo"
+cd "$dir/repo" || exit 1
 git add -A && git diff --cached HEAD >"$dir/diff.patch" && git reset -q
 case $task in
   t1) probe=probe_t1_fakeap_config.py ;;
