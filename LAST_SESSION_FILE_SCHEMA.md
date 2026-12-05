@@ -73,6 +73,10 @@ Next Profiler Run -> last-session file overwritten with new session
   "configuration": {
     "mode": "hostapd",
     "phy": "phy1",
+    "interfaces": {
+      "ap": "wlan1",
+      "monitor": "wlan1profiler"
+    },
     "channel": 36,
     "frequency": 5180,
     "country_code": "US",
@@ -171,6 +175,11 @@ These fields are captured from the last known state of the profiler session.
 
 - **Description**: PHY device name
 - **Example**: `"phy0"`, `"phy1"`
+
+#### `configuration.interfaces` (object | null)
+
+- **Description**: The `interfaces` object from the info file (`ap` and
+  `monitor`); see [INFO_FILE_SCHEMA.md](INFO_FILE_SCHEMA.md#interfaces-object)
 
 #### `configuration.channel` (integer | null)
 

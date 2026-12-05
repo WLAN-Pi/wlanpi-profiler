@@ -2,6 +2,7 @@
 
 import ast
 import io
+import json
 import re
 import subprocess
 import tokenize
@@ -102,3 +103,43 @@ def test_relative_markdown_links_resolve():
             if not (md.parent / target).exists():
                 broken.append(f"{md.relative_to(ROOT)} -> {m.group(1)}")
     assert not broken, "broken relative links:\n" + "\n".join(broken)
+
+
+def _doc_schema(doc):
+    """The first ```json block after the "Complete schema" heading."""
+    text = (ROOT / doc).read_text()
+    body = text.split("## Complete schema", 1)[1]
+    block = body.split("```json", 1)[1].split("```", 1)[0]
+    return json.loads(block)
+
+
+def _key_paths(obj, prefix=""):
+    paths = set()
+    for key, value in obj.items():
+        paths.add(prefix + key)
+        if isinstance(value, dict):
+            paths |= _key_paths(value, f"{prefix}{key}.")
+    return paths
+
+
+def test_info_file_schema_doc_matches_write_info(tmp_path, monkeypatch):
+    from profiler import status
+
+    info = tmp_path / "info.json"
+    monkeypatch.setattr(status, "get_info_file_path", lambda: str(info))
+    status.write_info("phy0", 36, "US", "s", "aa:bb:cc:dd:ee:ff", "hostapd", "m")
+    written = json.loads(info.read_text())
+    assert _key_paths(written) == _key_paths(_doc_schema("INFO_FILE_SCHEMA.md"))
+
+
+def test_last_session_schema_doc_matches_write_last_session(tmp_path, monkeypatch):
+    from profiler import status
+
+    info = tmp_path / "info.json"
+    session = tmp_path / "last-session.json"
+    monkeypatch.setattr(status, "get_info_file_path", lambda: str(info))
+    monkeypatch.setattr(status, "get_last_session_file_path", lambda: str(session))
+    status.write_info("phy0", 36, "US", "s", "aa:bb:cc:dd:ee:ff", "hostapd", "m")
+    status.write_last_session("success", 0, "2026-01-01T00:00:00+00:00")
+    written = json.loads(session.read_text())
+    assert _key_paths(written) == _key_paths(_doc_schema("LAST_SESSION_FILE_SCHEMA.md"))
