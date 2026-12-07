@@ -2,6 +2,18 @@
 
 Guidance for coding agents working in wlanpi-profiler.
 
+## Every change
+
+- Comments explain why, not what. Keep a comment only for what the code
+  cannot show: an outside constraint with its source, a `TODO` with an issue
+  link, or a `ponytail:` note. No commented-out code, banners or change
+  narration. The `comment lint` CI job checks added lines with
+  `comment_lint.py` from WLAN-Pi/developers; `comment-ok: <reason>` on a line
+  allows a real exception.
+- Subtract before you add: remove first, then build. Delete the dead code,
+  unused dependencies and stale docs that a change makes obsolete before
+  adding new ones.
+
 ## Deliberate shortcuts
 
 Mark any deliberate simplification that cuts a real corner with a known ceiling
