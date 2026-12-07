@@ -79,7 +79,7 @@ extend-exclude = ["*.md"]
 # comprehensions, UP pyupgrade modernization, RUF ruff-specific, PT
 # pytest-style. Docstring (D) rules are intentionally not enabled: this is a
 # CLI tool with no docstring-as-API surface. E501 is owned by `ruff format`.
-select = ["E", "W", "F", "I", "B", "BLE", "C4", "UP", "RUF", "PT"]
+select = ["E", "W", "F", "I", "B", "BLE", "C4", "UP", "RUF", "PT", "PGH003", "PGH004"]
 ignore = ["E501", "BLE001"]
 
 [tool.ruff.lint.per-file-ignores]
