@@ -53,12 +53,38 @@ jobs:
       - name: Run actionlint
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
+  comment-lint:
+    name: comment lint
+    if: github.event_name == 'pull_request'
+    runs-on: 'ubuntu-24.04-arm'
+    env:
+      COMMENT_LINT_COMMIT: 6ff133d33c4637290bc454b31a9226a4cf4c4a4f
+      COMMENT_LINT_SHA256: 64eba87d216d70e30c7b1195f915691b40e2d62ba195ea415bc6cb5542239524
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Fetch comment_lint.py from WLAN-Pi/developers
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/comment_lint.py" \
+            "https://raw.githubusercontent.com/WLAN-Pi/developers/$COMMENT_LINT_COMMIT/.github/scripts/comment_lint.py"
+          echo "$COMMENT_LINT_SHA256  $RUNNER_TEMP/comment_lint.py" | sha256sum --check --strict
+
+      - name: Check comments on added lines
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 "$RUNNER_TEMP/comment_lint.py" "$BASE_SHA"
+
   discord-workflow-status:
     if: ${{ always() && github.repository_owner == 'WLAN-Pi' && ! github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]' }}
     name: Post Workflow Status to Discord
     needs:
       - shellcheck
       - actionlint
+      - comment-lint
     uses: WLAN-Pi/gh-workflows/.github/workflows/discord-workflow-status.yml@main
     permissions:
       actions: read
