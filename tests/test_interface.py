@@ -1279,7 +1279,7 @@ class TestLeaveRadioAsFound:
         monkeypatch.setattr("profiler.interface._admin_up", lambda i: i == "wlanpi0")
         getattr(iface, stage)()
         assert calls.index(["ip", "link", "set", "wlanpi0", "down"]) < calls.index(
-            ["ip", "link", "set", "wlan0", "down"]
+            ["ip", "link", "set", "wlan0", "up"]
         )
         assert calls.index(["iw", "wlan0", "scan"]) < calls.index(
             ["ip", "link", "set", "wlanpi0", "up"]
@@ -1345,6 +1345,90 @@ class TestLeaveRadioAsFound:
         assert interface._admin_up("down") is False
         with pytest.raises(InterfaceError):
             interface._admin_up("gone")
+
+    IW_DEV_WLANPI0 = """\
+Interface wlanpi0
+	ifindex 5
+	wdev 0x2
+	addr 48:e1:5c:a3:77:2d
+	type monitor
+	channel 1 (2412 MHz), width: 20 MHz (no HT), center1: 2412 MHz
+"""
+
+    @pytest.mark.parametrize(
+        "info, args",
+        [
+            (IW_DEV_WLANPI0, ["2412", "NOHT"]),
+            ("channel 1 (2412 MHz), width: 20 MHz, center1: 2412 MHz", ["2412", "20"]),
+            (
+                "channel 36 (5180 MHz), width: 80 MHz, center1: 5210 MHz",
+                ["5180", "80", "5210"],
+            ),
+            (
+                "channel 37 (6135 MHz), width: 160 MHz, center1: 6185 MHz",
+                ["6135", "160", "6185"],
+            ),
+            ("Interface wlanpi0\n\ttype monitor\n", []),
+        ],
+    )
+    def test_monitor_chandef(self, info, args):
+        assert Interface.monitor_chandef(info) == args
+
+    @pytest.mark.parametrize(
+        "stage, driver",
+        [
+            ("stage_interface_fakeap", "mt7925u"),
+            ("stage_interface_fakeap", "iwlwifi"),
+            ("stage_interface_listen_only", "mt7925u"),
+        ],
+    )
+    def test_sibling_monitor_channel_saved_and_restored(
+        self, monkeypatch, stage, driver
+    ):
+        """#312: mt76 and iwlwifi keep one monitor channel per radio, so
+        tuning our monitor moves wlanpiN too. The kernel reports and accepts
+        that channel only while the primary is down."""
+        iface = _iface(driver)
+        calls = _record_staging(monkeypatch, iface)
+        monkeypatch.setattr(
+            Interface, "build_iw_phy_list", staticmethod(lambda: self._phys())
+        )
+        monkeypatch.setattr(
+            "profiler.interface._admin_up",
+            lambda i: i in ("wlan0", "wlanpi0", "wlanpi1"),
+        )
+
+        def run(cmd, *a, **k):
+            calls.append(cmd)
+            if cmd == ["iw", "dev", "wlanpi0", "info"]:
+                return self.IW_DEV_WLANPI0
+            return "wpa_cli v2.10\n"
+
+        monkeypatch.setattr("profiler.interface.run_command", run)
+        getattr(iface, stage)()
+        read = calls.index(["iw", "dev", "wlanpi0", "info"])
+        assert calls.index(["ip", "link", "set", "wlan0", "down"]) < read
+        assert read < calls.index(["ip", "link", "set", "wlan0", "up"])
+        assert not any(c[:3] == ["iw", "dev", "wlanpi9"] for c in calls)
+        assert not any(c[:3] == ["iw", "dev", "wlanpi1"] for c in calls)
+
+        calls.clear()
+        iface.primary_was_up = True
+        iface.reset_interface()
+        restore = calls.index(["iw", "dev", "wlanpi0", "set", "freq", "2412", "NOHT"])
+        assert calls.index(["iw", "dev", "wlan0", "set", "type", "managed"]) < restore
+        assert restore < calls.index(["ip", "link", "set", "wlan0", "up"])
+
+    def test_hostapd_does_not_touch_sibling_monitor_channel(self, monkeypatch):
+        iface = _iface("mt7925u")
+        calls = _record_staging(monkeypatch, iface)
+        monkeypatch.setattr(
+            Interface, "build_iw_phy_list", staticmethod(lambda: self._phys())
+        )
+        monkeypatch.setattr("profiler.interface._admin_up", lambda i: True)
+        iface.stage_interface_hostapd()
+        iface.reset_interface()
+        assert not any(c[:3] == ["iw", "dev", "wlanpi0"] for c in calls)
 
     @pytest.mark.parametrize("was_up", [True, False])
     def test_reset_restores_primary_admin_state(self, monkeypatch, was_up):
