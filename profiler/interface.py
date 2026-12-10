@@ -110,6 +110,7 @@ class Interface:
         # it. Leaving a managed interface up with no supplicant makes later
         # channel sets on the radio's other monitors fail with EBUSY.
         self.primary_was_up = True
+        self.monitor_channels: list[tuple[str, list[str]]] = []
 
     @property
     def mon_is_primary(self) -> bool:
@@ -338,6 +339,58 @@ class Interface:
                 self.log.debug("bringing %s back up", mon)
                 run_command(["ip", "link", "set", mon, "up"])
 
+    @staticmethod
+    def monitor_chandef(iw_dev_info: str) -> list[str]:
+        """Return the `iw dev X set freq` arguments for the channel in `iw dev X info`"""
+        match = re.search(
+            r"\((\d+) MHz\), width: (\S+) MHz( \(no HT\))?(?:, center1: (\d+) MHz)?"
+            r"(?:, center2: (\d+) MHz)?",
+            iw_dev_info,
+        )
+        if not match:
+            return []
+        freq, width, no_ht, center1, center2 = match.groups()
+        if no_ht:
+            return [freq, "NOHT"]
+        if width in ("5", "10", "20"):
+            return [freq, width]
+        return [freq, width, center1, *([center2] if center2 else [])]
+
+    def _save_monitor_channels(self) -> None:
+        """Record the channel of the radio's other up monitors, for reset_interface().
+
+        Drivers on mac80211's virtual monitor (WANT_MONITOR_VIF) keep one
+        monitor channel per radio, so tuning our monitor also moves wlanpiN,
+        and nothing moves it back (#312). The kernel reports and accepts that
+        channel only while every running interface on the radio is a monitor,
+        so the primary goes down first. Call before staging.
+        """
+        # ponytail: mt7925 only, the driver checked on hardware (#378).
+        # mt7921 and iwlwifi also use a virtual monitor; add them after a
+        # hardware run (on iwlwifi the primary would then go down before
+        # _radio_monitors_down() pauses wlanpiN). Only monitors that are up get
+        # restored; a down monitor reports no channel.
+        self.monitor_channels = []
+        if "mt7925" not in self.driver:
+            return
+        _run_staging_command(["ip", "link", "set", f"{self.name}", "down"])
+        for p in self.build_iw_phy_list():
+            if f"phy{p.phy_id}" != self.phy:
+                continue
+            for i in p.interfaces:
+                if (
+                    i.type != "monitor"
+                    or i.name in (self.name, self.mon)
+                    or not _admin_up(i.name)
+                ):
+                    continue
+                chandef = self.monitor_chandef(
+                    run_command(["iw", "dev", i.name, "info"])
+                )
+                if chandef:
+                    self.log.debug("%s is on %s", i.name, " ".join(chandef))
+                    self.monitor_channels.append((i.name, chandef))
+
     def reset_interface(self) -> None:
         """Delete monitor interface and restore the primary interface to managed mode"""
         if self.mon_is_primary and not self.primary_staged_as_monitor:
@@ -351,6 +404,10 @@ class Interface:
         commands += [
             ["ip", "link", "set", f"{self.name}", "down"],
             ["iw", "dev", f"{self.name}", "set", "type", "managed"],
+        ]
+        commands += [
+            ["iw", "dev", mon, "set", "freq", *chandef]
+            for mon, chandef in self.monitor_channels
         ]
         if self.primary_was_up:
             commands.append(["ip", "link", "set", f"{self.name}", "up"])
@@ -521,6 +578,7 @@ class Interface:
                 ["ip", "link", "set", f"{self.name}", "down"],
             ]
 
+        self._save_monitor_channels()
         with self._radio_monitors_down():
             for cmd in cmds:
                 self.log.debug("run: %s", " ".join(cmd))
@@ -654,6 +712,7 @@ class Interface:
                 ["iw", f"{self.name}", "scan"],
             ]
 
+            self._save_monitor_channels()
             with self._radio_monitors_down():
                 for cmd in scan_cmds:
                     self.log.debug("run: %s", " ".join(cmd))
