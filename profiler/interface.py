@@ -359,15 +359,21 @@ class Interface:
     def _save_monitor_channels(self) -> None:
         """Record the channel of the radio's other up monitors, for reset_interface().
 
-        Drivers on mac80211's virtual monitor (WANT_MONITOR_VIF: mt7921/mt7925,
-        iwlwifi) keep one monitor channel per radio, so tuning our monitor also
-        moves wlanpiN, and nothing moves it back (#312). The kernel reports and
-        accepts that channel only while every running interface on the radio is
-        a monitor: call with the primary down.
+        Drivers on mac80211's virtual monitor (WANT_MONITOR_VIF) keep one
+        monitor channel per radio, so tuning our monitor also moves wlanpiN,
+        and nothing moves it back (#312). The kernel reports and accepts that
+        channel only while every running interface on the radio is a monitor,
+        so the primary goes down first. Call before staging.
         """
-        # ponytail: only monitors that are up get restored; a down monitor
-        # reports no channel. Bring it up briefly to read it if that matters.
+        # ponytail: mt7925 only, the driver checked on hardware (#378).
+        # mt7921 and iwlwifi also use a virtual monitor; add them after a
+        # hardware run (on iwlwifi the primary would then go down before
+        # _radio_monitors_down() pauses wlanpiN). Only monitors that are up get
+        # restored; a down monitor reports no channel.
         self.monitor_channels = []
+        if "mt7925" not in self.driver:
+            return
+        _run_staging_command(["ip", "link", "set", f"{self.name}", "down"])
         for p in self.build_iw_phy_list():
             if f"phy{p.phy_id}" != self.phy:
                 continue
@@ -532,6 +538,7 @@ class Interface:
             self.requires_vif = False
             self.primary_staged_as_monitor = True
             cmds = [
+                ["ip", "link", "set", f"{self.name}", "down"],
                 ["iw", "dev", f"{self.name}", "set", "type", "managed"],
                 ["ip", "link", "set", f"{self.name}", "up"],
                 # Blanket scan triggers the LAR regulatory update and clears
@@ -546,11 +553,13 @@ class Interface:
             self.requires_vif = False
             self.primary_staged_as_monitor = True
             cmds = [
+                ["ip", "link", "set", f"{self.name}", "down"],
                 ["iw", "dev", f"{self.name}", "set", "type", "monitor"],
                 ["ip", "link", "set", f"{self.name}", "up"],
             ]
         else:
             cmds = [
+                ["ip", "link", "set", f"{self.name}", "down"],
                 ["iw", "dev", f"{self.name}", "set", "type", "managed"],
                 ["ip", "link", "set", f"{self.name}", "up"],
                 [
@@ -569,7 +578,6 @@ class Interface:
                 ["ip", "link", "set", f"{self.name}", "down"],
             ]
 
-        _run_staging_command(["ip", "link", "set", f"{self.name}", "down"])
         self._save_monitor_channels()
         with self._radio_monitors_down():
             for cmd in cmds:
@@ -698,12 +706,12 @@ class Interface:
             ]
         else:
             scan_cmds = [
+                ["ip", "link", "set", f"{self.name}", "down"],
                 ["iw", "dev", f"{self.name}", "set", "type", "managed"],
                 ["ip", "link", "set", f"{self.name}", "up"],
                 ["iw", f"{self.name}", "scan"],
             ]
 
-            _run_staging_command(["ip", "link", "set", f"{self.name}", "down"])
             self._save_monitor_channels()
             with self._radio_monitors_down():
                 for cmd in scan_cmds:

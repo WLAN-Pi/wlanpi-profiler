@@ -1279,7 +1279,7 @@ class TestLeaveRadioAsFound:
         monkeypatch.setattr("profiler.interface._admin_up", lambda i: i == "wlanpi0")
         getattr(iface, stage)()
         assert calls.index(["ip", "link", "set", "wlanpi0", "down"]) < calls.index(
-            ["ip", "link", "set", "wlan0", "up"]
+            ["ip", "link", "set", "wlan0", "down"]
         )
         assert calls.index(["iw", "wlan0", "scan"]) < calls.index(
             ["ip", "link", "set", "wlanpi0", "up"]
@@ -1377,17 +1377,17 @@ Interface wlanpi0
     @pytest.mark.parametrize(
         "stage, driver",
         [
+            ("stage_interface_fakeap", "mt7925e"),
             ("stage_interface_fakeap", "mt7925u"),
-            ("stage_interface_fakeap", "iwlwifi"),
-            ("stage_interface_listen_only", "mt7925u"),
+            ("stage_interface_listen_only", "mt7925e"),
         ],
     )
     def test_sibling_monitor_channel_saved_and_restored(
         self, monkeypatch, stage, driver
     ):
-        """#312: mt76 and iwlwifi keep one monitor channel per radio, so
-        tuning our monitor moves wlanpiN too. The kernel reports and accepts
-        that channel only while the primary is down."""
+        """#312: mt7925 keeps one monitor channel per radio, so tuning our
+        monitor moves wlanpiN too. The kernel reports and accepts that channel
+        only while the primary is down."""
         iface = _iface(driver)
         calls = _record_staging(monkeypatch, iface)
         monkeypatch.setattr(
@@ -1418,6 +1418,22 @@ Interface wlanpi0
         restore = calls.index(["iw", "dev", "wlanpi0", "set", "freq", "2412", "NOHT"])
         assert calls.index(["iw", "dev", "wlan0", "set", "type", "managed"]) < restore
         assert restore < calls.index(["ip", "link", "set", "wlan0", "up"])
+
+    @pytest.mark.parametrize("driver", ["iwlwifi", "mt7921u", "ath12k_wifi7_pci"])
+    @pytest.mark.parametrize(
+        "stage", ["stage_interface_fakeap", "stage_interface_listen_only"]
+    )
+    def test_other_drivers_stage_as_before(self, monkeypatch, stage, driver):
+        """Only mt7925 is checked on hardware (#378); others keep main's order."""
+        iface = _iface(driver)
+        calls = _record_staging(monkeypatch, iface)
+        monkeypatch.setattr(
+            Interface, "build_iw_phy_list", staticmethod(lambda: self._phys())
+        )
+        monkeypatch.setattr("profiler.interface._admin_up", lambda i: True)
+        getattr(iface, stage)()
+        assert iface.monitor_channels == []
+        assert not any(c[:3] == ["iw", "dev", "wlanpi0"] for c in calls)
 
     def test_hostapd_does_not_touch_sibling_monitor_channel(self, monkeypatch):
         iface = _iface("mt7925u")
