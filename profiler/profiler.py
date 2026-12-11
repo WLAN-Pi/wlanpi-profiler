@@ -206,8 +206,12 @@ class Profiler:
                         if not is_valid_mac(frame.addr2):
                             continue
 
+                        # A pcap is replayed in well under a second, so wall-clock
+                        # time would squelch every later request from the same
+                        # client; compare capture timestamps instead.
+                        now = float(frame.time) if self.pcap_analysis else time.time()
                         if frame.addr2 in buffer:
-                            toc = time.time() - buffer[frame.addr2]
+                            toc = now - buffer[frame.addr2]
                             if toc < buffer_squelch:
                                 self.log.debug(
                                     "already seen %s %s seconds ago; not sending to profiler process",
@@ -216,9 +220,9 @@ class Profiler:
                                 )
                                 continue
                             else:
-                                buffer[frame.addr2] = time.time()
+                                buffer[frame.addr2] = now
                         else:
-                            buffer[frame.addr2] = time.time()
+                            buffer[frame.addr2] = now
 
                         self.profile(frame)
 
