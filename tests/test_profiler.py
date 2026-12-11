@@ -1,3 +1,5 @@
+import queue
+
 import pytest
 from scapy.all import rdpcap
 
@@ -289,3 +291,56 @@ class TestPhase0Parsing:
         min_cap = next(c for c in caps if c.db_key == "min_power")
         assert max_cap.db_value == -8
         assert min_cap.db_value == 10
+
+
+class TestPcapSquelch:
+    """The per-MAC squelch in --pcap mode follows capture time (#379)."""
+
+    PCAP = "./tests/pcaps/Urovo_rt40s.pcap"
+
+    @staticmethod
+    def run_pcap(frames, tmp_path, monkeypatch):
+        monkeypatch.setattr(profiler, "update_last_profile_record", lambda mac: None)
+        (tmp_path / "reports").mkdir()
+        frame_queue = queue.Queue()
+        for frame in frames:
+            frame_queue.put(frame)
+        config = {
+            "GENERAL": {
+                "channel": 1,
+                "listen_only": False,
+                "files_path": [str(tmp_path)],
+                "pcap_analysis": TestPcapSquelch.PCAP,
+                "ft_disabled": False,
+                "he_disabled": False,
+                "be_disabled": False,
+            }
+        }
+        with pytest.raises(SystemExit) as exit_info:
+            profiler.Profiler(config, frame_queue)
+        assert exit_info.value.code == 0
+        client_dir = tmp_path / "clients" / "b4-29-3d-8a-04-76"
+        return sorted(p.name for p in client_dir.glob("*.txt"))
+
+    def test_requests_seconds_apart_in_capture_are_all_profiled(
+        self, tmp_path, monkeypatch
+    ):
+        frames = rdpcap(self.PCAP)
+        assert frames[1].time - frames[0].time > 3
+
+        reports = self.run_pcap(frames, tmp_path, monkeypatch)
+
+        assert reports == [
+            "b4-29-3d-8a-04-76_2.4GHz.txt",
+            "b4-29-3d-8a-04-76_5GHz.txt",
+        ]
+
+    def test_requests_within_squelch_window_in_capture_are_dropped(
+        self, tmp_path, monkeypatch
+    ):
+        frames = rdpcap(self.PCAP)
+        frames[1].time = frames[0].time + 1
+
+        reports = self.run_pcap(frames, tmp_path, monkeypatch)
+
+        assert reports == ["b4-29-3d-8a-04-76_2.4GHz.txt"]
