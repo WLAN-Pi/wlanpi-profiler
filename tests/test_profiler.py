@@ -1,7 +1,7 @@
 import queue
 
 import pytest
-from scapy.all import rdpcap
+from scapy.all import Dot11, rdpcap
 
 from profiler import profiler
 
@@ -294,7 +294,7 @@ class TestPhase0Parsing:
 
 
 class TestPcapSquelch:
-    """The per-MAC squelch in --pcap mode follows capture time (#379)."""
+    """Squelch in --pcap mode keys on client MAC and band using capture time."""
 
     PCAP = "./tests/pcaps/Urovo_rt40s.pcap"
 
@@ -335,7 +335,7 @@ class TestPcapSquelch:
             "b4-29-3d-8a-04-76_5GHz.txt",
         ]
 
-    def test_requests_within_squelch_window_in_capture_are_dropped(
+    def test_different_band_request_within_squelch_window_is_profiled(
         self, tmp_path, monkeypatch
     ):
         frames = rdpcap(self.PCAP)
@@ -343,4 +343,49 @@ class TestPcapSquelch:
 
         reports = self.run_pcap(frames, tmp_path, monkeypatch)
 
-        assert reports == ["b4-29-3d-8a-04-76_2.4GHz.txt"]
+        assert reports == [
+            "b4-29-3d-8a-04-76_2.4GHz.txt",
+            "b4-29-3d-8a-04-76_5GHz.txt",
+        ]
+
+    def test_same_band_request_within_squelch_window_is_dropped(
+        self, tmp_path, monkeypatch
+    ):
+        frames = rdpcap(self.PCAP)
+        first = frames[0]
+        within_window = first.copy()
+        within_window.time = first.time + 1
+        after_window = first.copy()
+        after_window.time = first.time + 3
+
+        profiled = []
+        orig_profile = profiler.Profiler.profile
+
+        def record_profile(inst, frame):
+            profiled.append(frame)
+            return orig_profile(inst, frame)
+
+        monkeypatch.setattr(profiler.Profiler, "profile", record_profile)
+
+        self.run_pcap([first, within_window, after_window], tmp_path, monkeypatch)
+
+        assert len(profiled) == 2
+        assert profiled[0].time == first.time
+        assert profiled[1].time == after_window.time
+
+    def test_frame_without_radiotap_frequency_squelches_cleanly(
+        self, tmp_path, monkeypatch
+    ):
+        first = Dot11(addr2="b4:29:3d:8a:04:76")
+        first.time = 100.0
+        second = Dot11(addr2="b4:29:3d:8a:04:76")
+        second.time = 101.0
+
+        profiled = []
+        monkeypatch.setattr(
+            profiler.Profiler, "profile", lambda _self, frame: profiled.append(frame)
+        )
+
+        self.run_pcap([first, second], tmp_path, monkeypatch)
+
+        assert len(profiled) == 1

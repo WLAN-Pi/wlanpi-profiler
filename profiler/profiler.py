@@ -206,23 +206,22 @@ class Profiler:
                         if not is_valid_mac(frame.addr2):
                             continue
 
-                        # A pcap is replayed in well under a second, so wall-clock
-                        # time would squelch every later request from the same
-                        # client; compare capture timestamps instead.
+                        band = self._frequency_to_band(
+                            getattr(frame, "ChannelFrequency", None)
+                        )
+                        squelch_key = (frame.addr2, band)
                         now = float(frame.time) if self.pcap_analysis else time.time()
-                        if frame.addr2 in buffer:
-                            toc = now - buffer[frame.addr2]
+                        if squelch_key in buffer:
+                            toc = now - buffer[squelch_key]
                             if toc < buffer_squelch:
                                 self.log.debug(
-                                    "already seen %s %s seconds ago; not sending to profiler process",
+                                    "already seen %s on %s %s seconds ago; not sending to profiler process",
                                     frame.addr2,
+                                    band,
                                     f"{toc:.2f}",
                                 )
                                 continue
-                            else:
-                                buffer[frame.addr2] = now
-                        else:
-                            buffer[frame.addr2] = now
+                        buffer[squelch_key] = now
 
                         self.profile(frame)
 
@@ -235,6 +234,18 @@ class Profiler:
             traceback.print_exc(file=sys.stderr)
             sys.stderr.flush()
             raise
+
+    @staticmethod
+    def _frequency_to_band(freq: int | None) -> str:
+        if freq is None:
+            return "unknown"
+        if 2411 < freq < 2485:
+            return "2.4GHz"
+        if 5100 < freq < 5900:
+            return "5GHz"
+        if 5900 < freq < 7120:
+            return "6GHz"
+        return "unknown"
 
     def profile(self, frame: Any) -> None:
         """Handle profiling clients as they come into the queue"""
@@ -263,19 +274,8 @@ class Profiler:
         else:
             self.log.debug("detected freq from assoc maps to channel %s", channel)
 
-        is_6ghz = False
-        if freq:
-            if freq > 2411 and freq < 2485:
-                band = "2.4GHz"
-            elif freq > 5100 and freq < 5900:
-                band = "5GHz"
-            elif freq > 5900 and freq < 7120:
-                band = "6GHz"
-                is_6ghz = True
-            else:
-                band = "unknown"
-        else:
-            band = "unknown"
+        band = self._frequency_to_band(freq)
+        is_6ghz = band == "6GHz"
 
         ssid, oui_manuf, chipset, capabilities = self.analyze_assoc_req(frame, is_6ghz)
 
