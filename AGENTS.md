@@ -2,6 +2,8 @@
 
 Guidance for coding agents working in wlanpi-profiler.
 
+Follow the org-wide agent guidance in [WLAN-Pi/developers](https://github.com/WLAN-Pi/developers/blob/main/agents/AGENTS.md).
+
 ## Every change
 
 - Comments explain why, not what. Keep a comment only for what the code
