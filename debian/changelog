@@ -1,3 +1,15 @@
+wlanpi-profiler (2.1.10) unstable; urgency=medium
+
+  * Restore admin-up sibling monitor channels on mt7925 radios after
+    fakeAP and listen-only runs (#378, closes #312).
+  * Use frame capture timestamps for the 3-second squelch window in
+    --pcap mode and key squelch by client MAC and band so cross-band
+    association requests within 3 seconds are both profiled (#380,
+    closes #379).
+  * Update manuf2 to 2.0.6 (#373) and argcomplete to 3.8.0 (#369).
+
+ -- Josh Schmelzle <josh@joshschmelzle.com>  Mon, 14 Dec 2026 09:52:59 -0500
+
 wlanpi-profiler (2.1.9) unstable; urgency=medium
 
   * When the channel from config.ini is restricted on the radio
