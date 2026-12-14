@@ -49,7 +49,7 @@ pluggy==1.6.0
     #   tox
 pygments==2.21.0
     # via pytest
-pyproject-api==1.11.2
+pyproject-api==1.14.0
     # via tox
 pytest==9.2.0
     # via
@@ -67,7 +67,7 @@ ruff==0.17.6
     # via -r extras.in
 tomli-w==1.2.0
     # via tox
-tox==4.67.19
+tox==4.68.1
     # via -r extras.in
 typing-extensions==4.16.0
     # via mypy
