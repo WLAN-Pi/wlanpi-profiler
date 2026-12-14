@@ -15,6 +15,9 @@ Follow the org-wide agent guidance in [WLAN-Pi/developers](https://github.com/WL
 - Subtract before you add: remove first, then build. Delete the dead code,
   unused dependencies and stale docs that a change makes obsolete before
   adding new ones.
+- Document architectural decisions that are consequential or difficult to
+  infer from the code. Explain why they were made, what constraints they
+  impose and when relevant, their trade-offs. Remove obsolete decisions.
 
 ## Deliberate shortcuts
 
