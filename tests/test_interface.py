@@ -1368,6 +1368,7 @@ Interface wlanpi0
                 "channel 37 (6135 MHz), width: 160 MHz, center1: 6185 MHz",
                 ["6135", "160", "6185"],
             ),
+            ("channel 36 (5180 MHz), width: 80 MHz", []),
             ("Interface wlanpi0\n\ttype monitor\n", []),
         ],
     )
@@ -1385,9 +1386,6 @@ Interface wlanpi0
     def test_sibling_monitor_channel_saved_and_restored(
         self, monkeypatch, stage, driver
     ):
-        """#312: mt7925 keeps one monitor channel per radio, so tuning our
-        monitor moves wlanpiN too. The kernel reports and accepts that channel
-        only while the primary is down."""
         iface = _iface(driver)
         calls = _record_staging(monkeypatch, iface)
         monkeypatch.setattr(
@@ -1424,7 +1422,6 @@ Interface wlanpi0
         "stage", ["stage_interface_fakeap", "stage_interface_listen_only"]
     )
     def test_other_drivers_stage_as_before(self, monkeypatch, stage, driver):
-        """Only mt7925 is checked on hardware (#378); others keep main's order."""
         iface = _iface(driver)
         calls = _record_staging(monkeypatch, iface)
         monkeypatch.setattr(

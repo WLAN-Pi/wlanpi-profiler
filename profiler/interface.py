@@ -354,22 +354,23 @@ class Interface:
             return [freq, "NOHT"]
         if width in ("5", "10", "20"):
             return [freq, width]
+        if not center1:
+            return []
         return [freq, width, center1, *([center2] if center2 else [])]
 
     def _save_monitor_channels(self) -> None:
         """Record the channel of the radio's other up monitors, for reset_interface().
 
         Drivers on mac80211's virtual monitor (WANT_MONITOR_VIF) keep one
-        monitor channel per radio, so tuning our monitor also moves wlanpiN,
-        and nothing moves it back (#312). The kernel reports and accepts that
-        channel only while every running interface on the radio is a monitor,
-        so the primary goes down first. Call before staging.
+        monitor channel per radio, so tuning our monitor also moves sibling
+        monitors, and nothing moves them back. The kernel reports and accepts
+        that channel only while every running interface on the radio is a
+        monitor, so the primary goes down first. Call before staging.
         """
-        # ponytail: mt7925 only, the driver checked on hardware (#378).
-        # mt7921 and iwlwifi also use a virtual monitor; add them after a
-        # hardware run (on iwlwifi the primary would then go down before
-        # _radio_monitors_down() pauses wlanpiN). Only monitors that are up get
-        # restored; a down monitor reports no channel.
+        # ponytail: mt7925 only until mt7921 and iwlwifi are checked on
+        # hardware (on iwlwifi the primary would go down before
+        # _radio_monitors_down() pauses sibling monitors). Only up monitors
+        # report a channel and get restored.
         self.monitor_channels = []
         if "mt7925" not in self.driver:
             return
