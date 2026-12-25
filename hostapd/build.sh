@@ -205,6 +205,8 @@ CONFIG_WNM=y
 CONFIG_IEEE80211R=y
 CONFIG_INTERWORKING=y
 CONFIG_HS20=y
+CFLAGS += -DCONFIG_CTRL_IFACE_DIR=\"/var/run/wlanpi-profiler/hostapd\"
+CFLAGS += -DCONFIG_CTRL_IFACE_CLIENT_DIR=\"/var/run/wlanpi-profiler/hostapd\"
 EOF
 
 echo "✓ Build configured"
